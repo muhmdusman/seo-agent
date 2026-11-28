@@ -57,6 +57,10 @@ class ApiClient {
         throw new Error(typeof body?.detail === 'string' ? body.detail : `API Error: ${response.status}`);
       }
 
+      if (response.status === 204) {
+        return undefined as T;
+      }
+
       return response.json();
     } catch (error) {
       if (error instanceof TypeError && error.message === 'Failed to fetch') {

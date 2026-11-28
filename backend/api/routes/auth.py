@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -15,6 +16,8 @@ from services.google_oauth import GoogleOAuthService
 from services.jwt_service import JWTService
 from services.session_service import SessionService
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/auth",
@@ -71,17 +74,33 @@ async def google_login():
 
 
 
+def _callback_error(reason: str) -> RedirectResponse:
+    return RedirectResponse(
+        url=f"{settings.FRONTEND_URL}/callback?status=error&reason={reason}",
+        status_code=302,
+    )
+
+
 @router.get("/google/callback")
 async def google_callback(
-    code: str,
+    code: str | None = None,
+    error: str | None = None,
     db: AsyncSession = Depends(get_db),
 ):
+    # Google sends ?error=access_denied when the user cancels consent.
+    if error or not code:
+        return _callback_error("access_denied" if error == "access_denied" else "missing_code")
 
     auth_service = AuthService(db)
 
-    result = await auth_service.login_with_google(
-        code
-    )
+    try:
+        result = await auth_service.login_with_google(
+            code
+        )
+    except Exception:
+        logger.exception("Google sign-in failed")
+        await db.rollback()
+        return _callback_error("login_failed")
 
     redirect_response = RedirectResponse(
         url=f"{settings.FRONTEND_URL}/callback?status=success",

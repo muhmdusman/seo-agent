@@ -11,4 +11,5 @@ celery_app.conf.update(CELERY_CONFIG)
 
 celery_app.conf.imports = (
     "workers.daily_report_worker",
+    "workers.market_research_worker",
 )

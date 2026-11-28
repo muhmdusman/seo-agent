@@ -208,6 +208,43 @@ Weekly scheduler -> SEO Agent -> Tool analysis -> Reasoning -> Report -> Email -
 
 The user can stay informed about important SEO issues even when they have not opened the dashboard.
 
+## Market Research (Reddit + Web)
+
+The **Market research** tab finds what people say about a product category on Reddit and the public web, then turns it into SEO and positioning work. It is a port of the Local Market Pulse pipeline, generalised from local businesses to any product and rebuilt on Strands + LiteLLM.
+
+```text
+Brief (product, audience, market, competitors)
+  -> Planner (LLM): 4-8 searches across complaints, alternatives, comparisons, questions
+  -> Search: Reddit official API -> Reddit public JSON -> site:reddit.com metasearch; web metasearch
+  -> Collect: de-duplicate by URL, round-robin sources, cap by depth (15 / 30 / 60)
+  -> Read: top comments for the busiest threads (official API only)
+  -> Evaluate (LLM, batched): relevance, sentiment, pain points, feature requests, competitors,
+     keywords, question, buying intent, quote
+  -> Aggregate (code): counts, competitor negativity, gaps, threads worth answering, FAQ JSON-LD
+  -> Strategist (LLM): summary, positioning, actions, content ideas
+```
+
+Counts and evidence links come from code, not the model. Every LLM step has a rule-based fallback, so a flaky provider degrades the report instead of failing it. Nothing is ever posted to Reddit.
+
+API (all require the normal session cookie):
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/market-research/options` | Sources, depth limits, monthly usage |
+| `POST` | `/api/v1/market-research/runs` | Queue a run (202). 409 if one is already running, 429 when the monthly quota is used |
+| `GET` | `/api/v1/market-research/runs` | History |
+| `GET` | `/api/v1/market-research/runs/{id}` | Progress while running, full report when completed |
+| `GET` | `/api/v1/market-research/runs/{id}/report.md` | Markdown download |
+| `DELETE` | `/api/v1/market-research/runs/{id}` | Delete a finished run |
+
+Runs execute as a FastAPI background task by default. On hosts that freeze the process after the response, set `MARKET_RESEARCH_EXECUTOR=celery` so the Celery worker runs them (`workers/market_research_worker.py`). Runs that never finish are marked failed after 15 minutes.
+
+## Onboarding and Accounts
+
+New users go through a four-step setup after Google sign-in: business and product, website type/size/goal, Search Console property, and audience/competitors. Answers are saved after each step (`PATCH /api/v1/account/onboarding`), so a user can leave and resume. They pre-fill the first SEO review and market research. Existing accounts are marked as onboarded by the migration and skip the wizard.
+
+The dashboard is split into **SEO workspace**, **Market research**, **Integrations** (GitHub/Sheets destinations and Fastn connections, all optional) and **Account** (profile, monthly usage). A getting-started checklist tracks the first actions. `GET /api/v1/account/me` returns the profile, onboarding state and usage.
+
 ## Strands Agents Integration
 
 Strands Agents is the orchestration and reasoning layer of SeOup Agent. It is central to the product behavior, not just a dependency.
@@ -328,6 +365,13 @@ Public documentation lists variable names and purpose only. Do not publish actua
 | `SMTP_*` | SMTP server, sender, and credential configuration |
 | `SCHEDULER_ENABLED` | Enables or disables scheduled report routes |
 | `DAILY_REPORT_TIME` | Scheduled report time setting |
+| `SCHEDULER_TRIGGER_TOKEN` | Optional; when set, `POST /scheduler/trigger` requires a matching `X-Scheduler-Token` header |
+| `REDDIT_CLIENT_ID` / `REDDIT_CLIENT_SECRET` | Optional Reddit app credentials; enables the official API and top comments |
+| `REDDIT_USER_AGENT` | User agent sent to Reddit |
+| `MARKET_RESEARCH_MODEL_ID` | Optional model override for market research (defaults to `LLM_MODEL_ID`) |
+| `MARKET_RESEARCH_MONTHLY_LIMIT` | Runs per user per month, `0` for unlimited (default 30) |
+| `MARKET_RESEARCH_MAX_RESULTS` | Upper bound on sources analysed per run (default 40) |
+| `MARKET_RESEARCH_EXECUTOR` | `inline` (default) or `celery` |
 
 Secrets should be injected through AWS Secrets Manager or the deployment platform's secret store.
 For production auth cookies, `GOOGLE_REDIRECT_URI` should use the frontend
@@ -337,13 +381,14 @@ domain and same-origin API path, for example
 
 ## Usage
 
-1. Connect a verified Google Search Console property.
-2. Select the site, website size, website type, and primary goal.
+1. Sign in with Google and complete the four-step setup.
+2. Connect a verified Google Search Console property (pre-selected from setup).
 3. Run an SEO review.
 4. Review the agent's evidence, reasoning, fixes, and tasks.
 5. Complete manual tasks or allow supported Search Console actions when configured.
 6. Re-run change/result review to see what changed and what should happen next.
 7. Use weekly email reports to stay informed without opening the dashboard every day.
+8. Open **Market research** to see what Reddit and the web say about your category, then turn pain points, keywords and open questions into content.
 
 ## Example Workflow
 
