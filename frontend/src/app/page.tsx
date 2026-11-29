@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { FAQ } from '@/lib/landing-content';
+import { AgentTerminal } from '@/components/landing/agent-terminal';
+import { Comparison } from '@/components/landing/comparison';
 import { PLANS } from '@/lib/plans';
 import { Faq } from '@/components/landing/faq';
 import { FeatureBento } from '@/components/landing/feature-bento';
@@ -39,16 +41,18 @@ const jsonLd = {
 
 export default function Home() {
   return (
-    <div className="bg-[#fbf4ec] text-zinc-900">
+    <div className="bg-[#030706] text-white [color-scheme:dark]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <SessionRedirect />
       <LandingNav />
       <main>
         <Hero />
         <IntegrationsMarquee />
+        <AgentTerminal />
         <FeatureBento />
         <ResearchShowcase />
         <HowItWorks />
+        <Comparison />
         <Pricing />
         <Faq />
         <FinalCta />

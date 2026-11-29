@@ -1,163 +1,233 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, type Variants } from 'motion/react';
-import { CheckCircle2, MessagesSquare, ShieldCheck, TrendingUp } from 'lucide-react';
-import { PrimaryButton } from './shared';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring, useTransform, type Variants } from 'motion/react';
+import {
+  BarChart3, Bell, CheckCircle2, GitPullRequest, LayoutGrid, MessagesSquare, Plug, Search, Sparkles, TrendingUp,
+} from 'lucide-react';
+import { SiGithub, SiReddit } from 'react-icons/si';
+import { GhostButton, PrimaryButton } from './shared';
 
-// Adapted from Watermelon hero-16: staggered blur-in shell, pill badge, light-weight display type and
-// glass CTAs. The photographic light burst is rebuilt in CSS so nothing is hotlinked.
-const shell: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.16, delayChildren: 0.25 } } };
-const content: Variants = {
-  hidden: { opacity: 0, y: 22, filter: 'blur(10px)' },
-  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', bounce: 0.4, duration: 1.8 } },
+const shell: Variants = { hidden: {}, visible: { transition: { staggerChildren: 0.14, delayChildren: 0.2 } } };
+const rise: Variants = {
+  hidden: { opacity: 0, y: 26, filter: 'blur(12px)' },
+  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', bounce: 0.3, duration: 1.6 } },
 };
 
-const ROTATING = ['SEO fixes', 'content ideas', 'Reddit insights', 'ranked tasks'];
+const WORDS = ['ranked fixes', 'content ideas', 'Reddit insights', 'quick wins'];
 
-const TASKS = [
-  { priority: 'critical', tone: 'bg-red-500/15 text-red-300 ring-red-400/30', title: 'Remove noindex from /pricing', evidence: 'Search Console: excluded by noindex · 0 impressions in 28 days' },
-  { priority: 'high', tone: 'bg-amber-500/15 text-amber-200 ring-amber-400/30', title: 'Rewrite title for "crm for agencies"', evidence: '1,240 impressions · 0.8% CTR at position 6.2' },
-  { priority: 'quick-win', tone: 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30', title: 'Answer 6 buyer questions from Reddit', evidence: 'Market research · r/agency, r/smallbusiness' },
-];
-
-function LightBurst() {
+function Backdrop() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* rays fanning up from below the fold */}
-      <motion.div initial={{ opacity: 0, scale: 1.15 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', bounce: 0.2, duration: 2.4 }}
-        className="absolute -bottom-[38%] left-1/2 h-[120%] w-[180%] -translate-x-1/2 opacity-80 [background:conic-gradient(from_180deg_at_50%_100%,transparent_0deg,rgba(16,185,129,0.0)_40deg,rgba(52,211,153,0.35)_62deg,transparent_72deg,rgba(251,191,36,0.28)_84deg,rgba(255,237,213,0.55)_90deg,rgba(251,191,36,0.28)_96deg,transparent_108deg,rgba(45,212,191,0.32)_118deg,transparent_140deg,transparent_360deg)] mask-[radial-gradient(ellipse_55%_70%_at_50%_100%,black_20%,transparent_75%)] blur-[2px]" />
-      <motion.div animate={{ opacity: [0.55, 0.85, 0.55] }} transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute -bottom-[30%] left-1/2 h-[70%] w-[80%] -translate-x-1/2 rounded-[100%] bg-[radial-gradient(ellipse_at_center,rgba(255,237,213,0.9)_0%,rgba(251,146,60,0.35)_22%,rgba(16,185,129,0.25)_45%,transparent_70%)] blur-2xl" />
-      <div className="absolute -top-40 -left-40 size-[38rem] rounded-full bg-emerald-500/20 blur-[120px]" />
-      <div className="absolute -top-20 right-[-10rem] size-[32rem] rounded-full bg-teal-400/10 blur-[120px]" />
-      {/* subtle grain + grid for depth */}
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-size-[64px_64px] mask-[radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent_80%)]" />
+      {/* aurora */}
+      <div className="absolute -top-[30%] left-1/2 h-[80vh] w-[120vw] -translate-x-1/2 opacity-70 blur-[90px] [animation:aurora-drift_18s_ease-in-out_infinite]
+        [background:radial-gradient(40%_50%_at_30%_40%,rgba(16,185,129,0.55),transparent_70%),radial-gradient(35%_45%_at_70%_35%,rgba(20,184,166,0.4),transparent_70%),radial-gradient(30%_40%_at_55%_60%,rgba(251,191,36,0.18),transparent_70%)]" />
+      {/* spotlight cone from the top */}
+      <div className="absolute top-0 left-1/2 h-[70vh] w-[60rem] -translate-x-1/2 [background:conic-gradient(from_180deg_at_50%_0%,transparent_160deg,rgba(167,243,208,0.18)_180deg,transparent_200deg)] blur-xl" />
+      {/* perspective grid floor */}
+      <div className="absolute inset-x-0 top-[42%] h-[70%] [perspective:900px]">
+        <div className="absolute inset-0 origin-top [transform:rotateX(62deg)] bg-[linear-gradient(to_right,rgba(110,231,183,0.14)_1px,transparent_1px),linear-gradient(to_bottom,rgba(110,231,183,0.14)_1px,transparent_1px)] bg-size-[56px_56px] mask-[linear-gradient(to_bottom,black_0%,transparent_65%)]" />
+      </div>
+      {/* stars */}
+      <div className="absolute inset-0 bg-[radial-gradient(1px_1px_at_20%_30%,rgba(255,255,255,0.5),transparent),radial-gradient(1px_1px_at_80%_20%,rgba(255,255,255,0.4),transparent),radial-gradient(1px_1px_at_60%_70%,rgba(255,255,255,0.3),transparent),radial-gradient(1px_1px_at_35%_80%,rgba(255,255,255,0.35),transparent),radial-gradient(1px_1px_at_90%_60%,rgba(255,255,255,0.3),transparent)]" />
     </div>
   );
 }
 
-function RotatingWord() {
-  const [index, setIndex] = useState(0);
+function RotatingWords() {
+  const [i, setI] = useState(0);
+  const reduce = useReducedMotion();
   useEffect(() => {
-    const id = window.setInterval(() => setIndex(i => (i + 1) % ROTATING.length), 2600);
+    if (reduce) return;
+    const id = window.setInterval(() => setI(v => (v + 1) % WORDS.length), 2400);
     return () => window.clearInterval(id);
-  }, []);
+  }, [reduce]);
   return (
-    <span className="relative inline-grid align-baseline">
-      {/* reserves the width of the longest word so the line never jumps */}
-      <span className="invisible col-start-1 row-start-1 font-serif italic">{ROTATING.reduce((a, b) => (a.length > b.length ? a : b))}</span>
+    <span className="relative inline-grid">
+      <span className="invisible col-start-1 row-start-1 font-serif italic">Reddit insights</span>
       <AnimatePresence mode="popLayout">
-        <motion.span key={ROTATING[index]}
-          initial={{ opacity: 0, y: '0.4em', filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: '-0.4em', filter: 'blur(8px)' }}
-          transition={{ type: 'spring', bounce: 0.3, duration: 0.8 }}
-          className="col-start-1 row-start-1 justify-self-center bg-linear-to-r from-emerald-200 via-amber-100 to-emerald-300 bg-clip-text font-serif font-normal text-transparent italic">
-          {ROTATING[index]}
+        <motion.span key={WORDS[i]} className="shimmer-text col-start-1 row-start-1 justify-self-center pr-[0.08em] font-serif font-normal tracking-normal italic"
+          initial={{ opacity: 0, y: '0.5em', rotateX: -60, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
+          exit={{ opacity: 0, y: '-0.5em', rotateX: 60, filter: 'blur(10px)' }} transition={{ type: 'spring', bounce: 0.25, duration: 0.9 }}>
+          {WORDS[i]}
         </motion.span>
       </AnimatePresence>
     </span>
   );
 }
 
-function ProductPreview() {
+const KPIS = [
+  { label: 'Clicks', value: '12.4k', delta: '+18%' },
+  { label: 'Impressions', value: '386k', delta: '+24%' },
+  { label: 'Avg. position', value: '8.1', delta: '-2.3' },
+  { label: 'Open tasks', value: '7', delta: '3 quick wins' },
+];
+
+const TASKS = [
+  { tag: 'critical', tone: 'bg-rose-400/15 text-rose-300 ring-rose-400/30', title: 'Remove noindex from /pricing', meta: 'Excluded by noindex · 0 impressions' },
+  { tag: 'high', tone: 'bg-amber-400/15 text-amber-200 ring-amber-300/30', title: 'Rewrite title for "crm for agencies"', meta: '1,240 impressions · 0.8% CTR · pos 6.2' },
+  { tag: 'quick win', tone: 'bg-emerald-400/15 text-emerald-200 ring-emerald-300/30', title: 'Answer 6 buyer questions from Reddit', meta: 'r/agency · r/smallbusiness' },
+];
+
+const CHART = 'M0 120 C40 112 60 118 90 104 S150 96 180 88 S240 92 270 72 S330 66 360 52 S420 40 450 34 S520 18 560 12';
+
+function AppMock() {
   return (
-    <motion.div initial={{ opacity: 0, y: 60, rotateX: 18, filter: 'blur(12px)' }} animate={{ opacity: 1, y: 0, rotateX: 0, filter: 'blur(0px)' }}
-      transition={{ type: 'spring', bounce: 0.25, duration: 2, delay: 1 }} style={{ transformPerspective: 1400 }}
-      className="relative mx-auto w-full max-w-5xl">
-      <div className="absolute -inset-px rounded-[22px] bg-linear-to-b from-white/25 via-white/5 to-transparent" />
-      <div className="relative overflow-hidden rounded-[22px] bg-[#0c1412]/85 shadow-[0_40px_120px_-30px_rgba(16,185,129,0.45),inset_0_0_0_1px_rgba(255,255,255,0.08)] backdrop-blur-xl">
-        <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
-          <span className="size-2.5 rounded-full bg-white/20" /><span className="size-2.5 rounded-full bg-white/20" /><span className="size-2.5 rounded-full bg-white/20" />
-          <div className="mx-auto flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-[11px] text-white/50 ring-1 ring-white/10">
-            <ShieldCheck className="size-3 text-emerald-400" />app.seoup.agent / dashboard
-          </div>
-        </div>
-        <div className="grid gap-4 p-4 text-left sm:p-6 lg:grid-cols-[1.4fr_1fr]">
+    <div className="grid grid-cols-[180px_1fr] text-left max-md:grid-cols-1">
+      <aside className="border-r border-white/[0.06] p-3 max-md:hidden">
+        <div className="mb-4 flex items-center gap-2 px-2 pt-1 text-xs text-white/40"><span className="size-5 rounded-md bg-linear-to-br from-emerald-400 to-teal-600" />Calm Habits</div>
+        {[[LayoutGrid, 'SEO workspace', true], [MessagesSquare, 'Market research', false], [Plug, 'Integrations', false], [Bell, 'Weekly email', false]].map(([Icon, label, on]) => {
+          const I = Icon as typeof LayoutGrid;
+          return (
+            <div key={label as string} className={`mb-0.5 flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] ${on ? 'bg-white/[0.06] text-white' : 'text-white/45'}`}>
+              <I className="size-3.5" />{label as string}
+            </div>
+          );
+        })}
+      </aside>
+      <div className="p-4 sm:p-5">
+        <div className="flex items-center justify-between">
           <div>
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-white">This week&apos;s plan</p>
-              <span className="text-[11px] text-white/40">sc-domain:example.com</span>
-            </div>
-            <ul className="mt-3 space-y-2.5">
-              {TASKS.map((task, i) => (
-                <motion.li key={task.title} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.6 + i * 0.25, type: 'spring', bounce: 0.3 }}
-                  className="rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
-                  <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ${task.tone}`}>{task.priority}</span>
-                    <span className="truncate text-sm text-white/90">{task.title}</span>
-                  </div>
-                  <p className="mt-1 truncate text-xs text-white/45">{task.evidence}</p>
-                </motion.li>
-              ))}
-            </ul>
+            <p className="text-[11px] text-white/40">sc-domain:calmhabits.app</p>
+            <p className="text-sm font-medium text-white">Weekly review · Nov 24</p>
           </div>
-          <div className="hidden gap-4 sm:grid">
-            <div className="rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-xs text-white/50"><TrendingUp className="size-3.5 text-emerald-400" />Clicks, last 28 days</p>
-              <svg viewBox="0 0 200 60" className="mt-2 h-16 w-full" aria-hidden="true">
-                <defs><linearGradient id="hero-spark" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="rgb(52,211,153)" stopOpacity="0.45" /><stop offset="100%" stopColor="rgb(52,211,153)" stopOpacity="0" /></linearGradient></defs>
-                <motion.path d="M0 50 L20 46 L40 48 L60 40 L80 42 L100 33 L120 35 L140 24 L160 26 L180 14 L200 10" fill="none" stroke="rgb(52,211,153)" strokeWidth="2"
-                  initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.8, delay: 1.8, ease: 'easeOut' }} />
-                <path d="M0 50 L20 46 L40 48 L60 40 L80 42 L100 33 L120 35 L140 24 L160 26 L180 14 L200 10 L200 60 L0 60Z" fill="url(#hero-spark)" />
-              </svg>
-            </div>
-            <div className="rounded-xl bg-white/[0.04] p-3 ring-1 ring-white/10">
-              <p className="flex items-center gap-1.5 text-xs text-white/50"><MessagesSquare className="size-3.5 text-amber-300" />What Reddit complains about</p>
-              {[['too many notifications', 92], ['pricing per seat', 64], ['no offline mode', 41]].map(([term, width], i) => (
-                <div key={term as string} className="mt-2 text-[11px] text-white/70">
-                  <div className="flex justify-between"><span>{term}</span></div>
-                  <div className="mt-1 h-1 rounded-full bg-white/10">
-                    <motion.div className="h-1 rounded-full bg-linear-to-r from-amber-300 to-emerald-400" initial={{ width: 0 }} animate={{ width: `${width}%` }} transition={{ delay: 2 + i * 0.15, duration: 1, ease: 'easeOut' }} />
-                  </div>
+          <span className="flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] text-emerald-300 ring-1 ring-emerald-400/25">
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />Agent finished in 94s
+          </span>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {KPIS.map((kpi, i) => (
+            <motion.div key={kpi.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.4 + i * 0.08 }}
+              className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+              <p className="text-[10px] text-white/40">{kpi.label}</p>
+              <p className="mt-1 text-lg font-medium tracking-tight text-white">{kpi.value}</p>
+              <p className="text-[10px] text-emerald-300">{kpi.delta}</p>
+            </motion.div>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-3 lg:grid-cols-[1.3fr_1fr]">
+          <div className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/[0.06]">
+            <p className="flex items-center gap-1.5 text-[11px] text-white/45"><TrendingUp className="size-3.5 text-emerald-300" />Organic clicks, 90 days</p>
+            <svg viewBox="0 0 560 130" className="mt-2 h-32 w-full" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="hero-area" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#34d399" stopOpacity="0.35" /><stop offset="100%" stopColor="#34d399" stopOpacity="0" /></linearGradient>
+                <linearGradient id="hero-line" x1="0" x2="1"><stop offset="0%" stopColor="#14b8a6" /><stop offset="70%" stopColor="#34d399" /><stop offset="100%" stopColor="#fde68a" /></linearGradient>
+              </defs>
+              {[30, 65, 100].map(y => <line key={y} x1="0" x2="560" y1={y} y2={y} stroke="rgba(255,255,255,0.05)" />)}
+              <motion.path d={`${CHART} L560 130 L0 130Z`} fill="url(#hero-area)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.2, duration: 1 }} />
+              <motion.path d={CHART} fill="none" stroke="url(#hero-line)" strokeWidth="2.5" strokeLinecap="round"
+                initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 1.5, duration: 2, ease: 'easeInOut' }} />
+              <motion.circle cx="560" cy="12" r="4" fill="#fde68a" initial={{ scale: 0 }} animate={{ scale: [0, 1.4, 1] }} transition={{ delay: 3.4 }} />
+            </svg>
+          </div>
+          <ul className="space-y-2">
+            {TASKS.map((task, i) => (
+              <motion.li key={task.title} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1.8 + i * 0.15, type: 'spring', bounce: 0.3 }}
+                className="rounded-xl bg-white/[0.03] p-2.5 ring-1 ring-white/[0.06]">
+                <div className="flex items-center gap-2">
+                  <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold tracking-wide uppercase ring-1 ${task.tone}`}>{task.tag}</span>
+                  <span className="truncate text-[12px] text-white/90">{task.title}</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <p className="mt-1 truncate text-[10px] text-white/40">{task.meta}</p>
+              </motion.li>
+            ))}
+          </ul>
         </div>
       </div>
+    </div>
+  );
+}
+
+function FloatingChip({ className, delay, children }: { className: string; delay: number; children: React.ReactNode }) {
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.85, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay, type: 'spring', bounce: 0.4 }}
+      className={`absolute z-20 hidden lg:block ${className}`}>
+      <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay }}
+        className="flex items-center gap-3 rounded-2xl bg-[#0d1513]/85 px-3.5 py-2.5 text-left shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1),0_20px_50px_-15px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+        {children}
+      </motion.div>
     </motion.div>
+  );
+}
+
+function ProductStage() {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'center center'] });
+  const smooth = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
+  const rotateX = useTransform(smooth, [0, 1], [24, 0]);
+  const scale = useTransform(smooth, [0, 1], [0.9, 1]);
+  const y = useTransform(smooth, [0, 1], [40, 0]);
+  return (
+    <div ref={ref} className="relative mx-auto mt-20 w-full max-w-6xl [perspective:1600px] sm:mt-24">
+      <div aria-hidden="true" className="absolute -inset-x-20 -top-10 bottom-0 rounded-[50%] bg-emerald-500/25 blur-[100px]" />
+      <FloatingChip className="-top-6 -left-10" delay={2.4}>
+        <span className="flex size-9 items-center justify-center rounded-xl bg-[#ff4500]/15"><SiReddit className="size-4 text-[#ff5722]" /></span>
+        <div><p className="text-[12px] font-medium text-white">14 complaints about pricing</p><p className="text-[10px] text-white/45">from 38 Reddit threads</p></div>
+      </FloatingChip>
+      <FloatingChip className="top-1/3 -right-14" delay={2.8}>
+        <span className="flex size-9 items-center justify-center rounded-xl bg-white/10"><SiGithub className="size-4 text-white" /></span>
+        <div><p className="text-[12px] font-medium text-white">Issue #42 opened</p><p className="text-[10px] text-white/45">Fix canonical on /blog/*</p></div>
+        <GitPullRequest className="size-4 text-emerald-300" />
+      </FloatingChip>
+      <FloatingChip className="-bottom-8 left-[12%]" delay={3.2}>
+        <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-400/15"><CheckCircle2 className="size-4 text-emerald-300" /></span>
+        <div><p className="text-[12px] font-medium text-white">Fix verified</p><p className="text-[10px] text-white/45">/pricing indexed again</p></div>
+      </FloatingChip>
+      <motion.div style={{ rotateX, scale, y }} initial={{ opacity: 0, filter: 'blur(14px)' }} animate={{ opacity: 1, filter: 'blur(0px)' }}
+        transition={{ delay: 0.9, duration: 1.2 }} className="border-beam relative rounded-[24px] bg-linear-to-b from-white/[0.14] to-white/[0.02] p-px">
+        <div className="overflow-hidden rounded-[23px] bg-[#070c0b]/95 shadow-[0_50px_140px_-30px_rgba(16,185,129,0.5)] backdrop-blur-xl">
+          <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">
+            <span className="size-2.5 rounded-full bg-[#ff5f57]/80" /><span className="size-2.5 rounded-full bg-[#febc2e]/80" /><span className="size-2.5 rounded-full bg-[#28c840]/80" />
+            <div className="mx-auto flex items-center gap-2 rounded-lg bg-white/[0.04] px-3 py-1 text-[11px] text-white/45 ring-1 ring-white/[0.06]">
+              <Search className="size-3" />seoup.app/dashboard
+            </div>
+            <Sparkles className="size-3.5 text-emerald-300" />
+          </div>
+          <AppMock />
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
 export function Hero() {
   return (
-    <section id="top" className="relative isolate overflow-hidden bg-[#050b09] text-white antialiased">
-      <LightBurst />
+    <section id="top" className="noise relative isolate overflow-hidden bg-[#030706] text-white">
+      <Backdrop />
       <motion.div variants={shell} initial="hidden" animate="visible"
-        className="relative z-10 mx-auto flex w-full max-w-[78rem] flex-col items-center px-6 pt-36 pb-20 text-center sm:px-10 sm:pt-40 lg:px-12">
-        <motion.a variants={content} href="#research"
-          className="group inline-flex min-h-8 items-center gap-2 rounded-full bg-white/10 pr-4 pl-1.5 text-sm font-light text-white/80 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] backdrop-blur-md transition hover:bg-white/15">
-          <span className="rounded-full bg-emerald-500/90 px-2 py-0.5 text-[11px] font-medium text-white">New</span>
-          Market research from Reddit is live
-          <span className="text-white/50 transition-transform group-hover:translate-x-0.5">→</span>
+        className="relative z-10 mx-auto flex max-w-[80rem] flex-col items-center px-5 pt-36 pb-28 text-center sm:px-10 sm:pt-44">
+        <motion.a variants={rise} href="#research"
+          className="group relative inline-flex items-center gap-2 rounded-full bg-white/[0.04] py-1 pr-3.5 pl-1 text-[13px] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] backdrop-blur-md transition hover:bg-white/[0.08]">
+          <span className="rounded-full bg-linear-to-r from-emerald-400 to-teal-400 px-2 py-0.5 text-[11px] font-semibold text-emerald-950">New</span>
+          Reddit market research is live
+          <span className="text-white/40 transition-transform group-hover:translate-x-0.5">→</span>
         </motion.a>
 
-        <motion.h1 variants={content}
-          className="mt-7 max-w-5xl text-[clamp(2.6rem,6vw,5.6rem)] leading-[1] font-light tracking-[-0.02em] text-balance text-white/95">
-          Your AI SEO agent that ships <RotatingWord /> every week
+        <motion.h1 variants={rise}
+          className="mt-8 max-w-6xl bg-linear-to-b from-white via-white to-white/50 bg-clip-text text-[clamp(2.9rem,7.4vw,6.8rem)] leading-[0.95] font-medium tracking-[-0.045em] text-balance text-transparent [perspective:600px]">
+          The AI SEO agent that ships <RotatingWords /> every week
         </motion.h1>
 
-        <motion.p variants={content} className="mt-7 max-w-xl text-base leading-7 font-light text-pretty text-white/70 sm:text-lg">
-          SeOup reads your Search Console data and pages, listens to what buyers say on Reddit, and hands you a short, evidence-backed list of what to fix and what to publish next.
+        <motion.p variants={rise} className="mt-8 max-w-2xl text-lg leading-relaxed text-pretty text-white/55 sm:text-xl">
+          SeOup reads your Search Console data, audits your pages and listens to what buyers say on Reddit. Then it hands you a short, evidence-backed plan of what to fix and what to publish.
         </motion.p>
 
-        <motion.div variants={content} className="mt-9 flex flex-wrap items-center justify-center gap-3">
+        <motion.div variants={rise} className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <PrimaryButton google>Start free with Google</PrimaryButton>
-          <a href="#how"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/10 px-6 text-[15px] font-medium text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15),0_16px_40px_rgba(15,23,42,0.18)] backdrop-blur-sm transition-[background-color,transform] duration-200 ease-out hover:bg-white/15 active:scale-[0.97]">
-            See how it works
-          </a>
+          <GhostButton href="#agent">Watch the agent work</GhostButton>
         </motion.div>
 
-        <motion.ul variants={content} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/55">
-          {['Free to start, no card', 'Read-only Search Console access', 'Set up in under 5 minutes'].map(item => (
-            <li key={item} className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-400" />{item}</li>
-          ))}
-        </motion.ul>
+        <motion.div variants={rise} className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-white/45">
+          <span className="flex items-center gap-1.5"><Sparkles className="size-3.5 text-amber-300" />Free while in early access</span>
+          <span className="hidden h-3 w-px bg-white/15 sm:block" />
+          <span className="flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-400" />Read-only Search Console</span>
+          <span className="hidden h-3 w-px bg-white/15 sm:block" />
+          <span className="flex items-center gap-1.5"><BarChart3 className="size-3.5 text-emerald-400" />First plan in 5 minutes</span>
+        </motion.div>
 
-        <div className="mt-16 w-full sm:mt-20"><ProductPreview /></div>
+        <ProductStage />
       </motion.div>
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-b from-transparent to-[#fbf4ec]" />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-[#030706]" />
     </section>
   );
 }

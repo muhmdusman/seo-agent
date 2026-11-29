@@ -85,14 +85,14 @@ function Pane({ tab }: { tab: TabId }) {
 export function ResearchShowcase() {
   const [tab, setTab] = useState<TabId>('pains');
   return (
-    <section id="research" className="relative isolate overflow-hidden bg-[#06100d] px-4 py-24 text-white sm:py-32">
+    <section id="research" className="relative isolate overflow-hidden bg-[#030706] px-5 py-28 text-white sm:py-36">
       <div aria-hidden="true" className="absolute top-0 left-1/2 -z-10 h-[30rem] w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/15 blur-[140px]" />
       <div aria-hidden="true" className="absolute right-[-10rem] bottom-[-10rem] -z-10 size-[30rem] rounded-full bg-orange-500/10 blur-[140px]" />
       <div className="mx-auto grid max-w-6xl items-center gap-14 lg:grid-cols-[1fr_1.15fr]">
         <div>
-          <SectionHeading dark align="left" eyebrow="Market research" title="Hear what buyers say when you're" accent="not in the room"
+          <SectionHeading align="left" eyebrow="Market research" title="Hear what buyers say when you're" accent="not in the room"
             body="Type your product category and competitors. Minutes later you know what people hate about the alternatives, what they wish existed, and which words they search with." />
-          <ul className="mt-8 space-y-3 text-sm text-white/70">
+          <ul className="mt-10 space-y-3 text-sm text-white/65">
             {['Every insight links back to the thread or review it came from', 'Counts come from code, not the model, so they add up', 'Download the report as Markdown or copy the FAQ schema'].map(item => (
               <li key={item} className="flex items-start gap-3"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]" />{item}</li>
             ))}
@@ -100,7 +100,7 @@ export function ResearchShowcase() {
           <PrimaryButton className="mt-10">Research my market</PrimaryButton>
         </div>
 
-        <div className="rounded-[22px] bg-white/[0.04] p-1.5 shadow-[0_40px_100px_-40px_rgba(16,185,129,0.5)] ring-1 ring-white/10 backdrop-blur-xl">
+        <div className="rounded-[26px] bg-linear-to-b from-white/[0.07] to-white/[0.02] p-1.5 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08),0_50px_120px_-40px_rgba(251,146,60,0.35)] backdrop-blur-xl">
           <div className="flex items-center justify-between px-4 pt-3 pb-2">
             <p className="text-sm font-medium">habit tracker app <span className="text-white/40">· 38 relevant discussions</span></p>
             <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/45 ring-1 ring-white/10">sample report</span>

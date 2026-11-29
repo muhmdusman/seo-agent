@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { motion, type Variants } from 'motion/react';
 import { getGoogleLoginUrl } from '@/lib/api/auth';
@@ -9,20 +10,15 @@ export function signIn() {
   window.location.href = getGoogleLoginUrl();
 }
 
-// Spring + blur reveal used across Watermelon blocks (hero-16, bento-01).
 export const reveal: Variants = {
-  hidden: { opacity: 0, y: 22, filter: 'blur(10px)' },
-  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', bounce: 0.35, duration: 1.4 } },
+  hidden: { opacity: 0, y: 24, filter: 'blur(10px)' },
+  visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', bounce: 0.3, duration: 1.3 } },
 };
 
 export const stagger: Variants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.12, delayChildren: 0.05 } },
+  visible: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
 };
-
-// Layered inset shadow from Watermelon's bento cards: reads as a lit edge on warm surfaces.
-export const cardSurface =
-  'rounded-2xl bg-[#fbf3ea] shadow-[inset_0_0_2px_2px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(60,35,20,0.14),0_0_0_1px_rgba(60,35,20,0.06),0_1px_2px_-1px_rgba(60,35,20,0.08),0_2px_4px_0_rgba(60,35,20,0.05)]';
 
 export function GoogleMark({ className }: { className?: string }) {
   return (
@@ -35,39 +31,90 @@ export function GoogleMark({ className }: { className?: string }) {
   );
 }
 
+/** Emerald pill with an inner top highlight, outer glow and a sheen that sweeps on hover. */
 export function PrimaryButton({ children, className, onClick = signIn, google = false }: {
   children: React.ReactNode; className?: string; onClick?: () => void; google?: boolean;
 }) {
   return (
     <button type="button" onClick={onClick}
       className={cn(
-        'group/cta inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-emerald-600 px-6 text-[15px] font-medium text-white',
-        'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.35),inset_0_-1px_0_0_rgba(0,0,0,0.25),0_10px_30px_-10px_rgba(5,150,105,0.7)]',
-        'transition-[background-color,transform] duration-200 ease-out hover:bg-emerald-500 active:scale-[0.97]',
+        'group/cta relative inline-flex min-h-12 items-center justify-center gap-2.5 overflow-hidden rounded-full bg-linear-to-b from-emerald-400 to-emerald-600 px-6 text-[15px] font-semibold text-emerald-950',
+        'shadow-[inset_0_1px_0_0_rgba(255,255,255,0.55),inset_0_-2px_0_0_rgba(0,0,0,0.15),0_0_0_1px_rgba(16,185,129,0.6),0_12px_40px_-8px_rgba(16,185,129,0.65)]',
+        'transition-[transform,box-shadow] duration-300 ease-out hover:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.6),inset_0_-2px_0_0_rgba(0,0,0,0.15),0_0_0_1px_rgba(52,211,153,0.8),0_18px_60px_-6px_rgba(16,185,129,0.85)] active:scale-[0.97]',
         className,
       )}>
-      {google && <span className="flex size-6 items-center justify-center rounded-full bg-white"><GoogleMark className="size-3.5" /></span>}
-      {children}
-      <ArrowRight className="size-4 transition-transform duration-200 group-hover/cta:translate-x-0.5" />
+      <span aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-white/40 blur-md transition-transform duration-700 ease-out group-hover/cta:translate-x-[400%]" />
+      {google && <span className="relative flex size-6 items-center justify-center rounded-full bg-white shadow-sm"><GoogleMark className="size-3.5" /></span>}
+      <span className="relative">{children}</span>
+      <ArrowRight className="relative size-4 transition-transform duration-300 group-hover/cta:translate-x-1" />
     </button>
   );
 }
 
-export function SectionHeading({ eyebrow, title, accent, body, align = 'center', dark = false }: {
-  eyebrow: string; title: string; accent?: string; body?: string; align?: 'center' | 'left'; dark?: boolean;
+export function GhostButton({ children, href, className }: { children: React.ReactNode; href: string; className?: string }) {
+  return (
+    <a href={href}
+      className={cn('inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white/[0.04] px-6 text-[15px] font-medium text-white/90 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),inset_0_1px_0_0_rgba(255,255,255,0.08)] backdrop-blur-md transition hover:bg-white/[0.08] active:scale-[0.97]', className)}>
+      {children}
+    </a>
+  );
+}
+
+export function Eyebrow({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400/[0.07] px-3 py-1 text-xs font-medium text-emerald-300 shadow-[inset_0_0_0_1px_rgba(52,211,153,0.25)]">
+      <span className="relative flex size-1.5">
+        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/70" />
+        <span className="relative size-1.5 rounded-full bg-emerald-400" />
+      </span>
+      {children}
+    </span>
+  );
+}
+
+export function SectionHeading({ eyebrow, title, accent, body, align = 'center', className }: {
+  eyebrow: string; title: string; accent?: string; body?: string; align?: 'center' | 'left'; className?: string;
 }) {
   return (
     <motion.div variants={stagger} initial="hidden" whileInView="visible" viewport={{ once: true, amount: 0.5 }}
-      className={cn('flex flex-col gap-4', align === 'center' ? 'mx-auto max-w-2xl items-center text-center' : 'max-w-xl items-start')}>
-      <motion.span variants={reveal}
-        className={cn('inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
-          dark ? 'bg-white/10 text-emerald-300 ring-1 ring-white/15' : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200')}>
-        <span className="size-1.5 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.9)]" />{eyebrow}
-      </motion.span>
-      <motion.h2 variants={reveal} className={cn('text-[clamp(2rem,4vw,3.25rem)] leading-[1.05] font-medium tracking-tight text-balance', dark ? 'text-white' : 'text-zinc-950')}>
-        {title}{accent && <> <span className="font-serif font-normal italic text-emerald-600">{accent}</span></>}
+      className={cn('flex flex-col gap-5', align === 'center' ? 'mx-auto max-w-3xl items-center text-center' : 'max-w-xl items-start', className)}>
+      <motion.div variants={reveal}><Eyebrow>{eyebrow}</Eyebrow></motion.div>
+      <motion.h2 variants={reveal}
+        className="bg-linear-to-b from-white via-white to-white/55 bg-clip-text text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[1.02] font-medium tracking-[-0.035em] text-balance text-transparent">
+        {title}{accent && <> <span className="font-serif font-normal tracking-normal text-emerald-300 italic">{accent}</span></>}
       </motion.h2>
-      {body && <motion.p variants={reveal} className={cn('text-base leading-relaxed text-pretty sm:text-lg', dark ? 'text-white/65' : 'text-zinc-600')}>{body}</motion.p>}
+      {body && <motion.p variants={reveal} className="max-w-2xl text-base leading-relaxed text-pretty text-white/55 sm:text-lg">{body}</motion.p>}
     </motion.div>
+  );
+}
+
+/**
+ * Card with a cursor-following spotlight on the surface and on the border, the effect used by
+ * Linear/Vercel-style bentos. Pure CSS variables, so it never re-renders on mouse move.
+ */
+export function SpotlightCard({ children, className, glow = 'rgba(52,211,153,0.16)' }: {
+  children: React.ReactNode; className?: string; glow?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const onMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--x', `${event.clientX - rect.left}px`);
+    el.style.setProperty('--y', `${event.clientY - rect.top}px`);
+  }, []);
+  return (
+    <div ref={ref} onPointerMove={onMove}
+      style={{ '--glow': glow } as React.CSSProperties}
+      className={cn(
+        'group/spot relative overflow-hidden rounded-3xl bg-[#0b1110] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07),inset_0_1px_0_0_rgba(255,255,255,0.06),0_30px_80px_-40px_rgba(0,0,0,0.8)]',
+        className,
+      )}>
+      <div aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover/spot:opacity-100 [background:radial-gradient(500px_circle_at_var(--x,50%)_var(--y,50%),var(--glow),transparent_45%)]" />
+      <div aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] p-px opacity-0 transition-opacity duration-500 group-hover/spot:opacity-100 [background:radial-gradient(300px_circle_at_var(--x,50%)_var(--y,50%),rgba(110,231,183,0.55),transparent_60%)] [mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]" />
+      <div className="relative h-full">{children}</div>
+    </div>
   );
 }
