@@ -16,15 +16,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Search Console Agent | SEO review & fixes",
-    template: "%s | Search Console Agent",
+    default: "SeOup Agent | AI SEO reviews and market research",
+    template: "%s | SeOup Agent",
   },
   description:
-    "AI-powered weekly SEO recommendations built from your Google Search Console performance data and on-page content. Tailored insights for your business goals.",
-  applicationName: "Search Console Agent",
-  keywords: ["SEO", "Search Console", "Google", "Analytics", "AI", "SEO review", "Website Optimization"],
-  authors: [{ name: "Search Console Agent" }],
-  creator: "Search Console Agent",
+    "AI SEO agent for small teams: evidence-backed fixes from your Google Search Console data, plus Reddit and web market research that shows what buyers ask for.",
+  applicationName: "SeOup Agent",
+  keywords: ["SEO", "Search Console", "Market research", "Reddit", "AI", "SEO review", "Keyword research"],
+  authors: [{ name: "SeOup Agent" }],
+  creator: "SeOup Agent",
   icons: {
     icon: [
       { url: "/favicon/favicon.ico", sizes: "any" },
@@ -36,14 +36,14 @@ export const metadata: Metadata = {
   manifest: "/favicon/manifest.json",
   openGraph: {
     type: "website",
-    title: "Search Console Agent | SEO review & fixes",
-    description: "AI-powered weekly SEO recommendations tailored to your business goals",
-    siteName: "Search Console Agent",
+    title: "SeOup Agent | AI SEO reviews and market research",
+    description: "Evidence-backed SEO fixes and Reddit market research for small teams",
+    siteName: "SeOup Agent",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Search Console Agent",
-    description: "Evidence-backed SEO reviews, fixes and visibility opportunities from your Search Console data",
+    title: "SeOup Agent",
+    description: "Evidence-backed SEO reviews, fixes and market research from your Search Console data and Reddit",
   },
 };
 

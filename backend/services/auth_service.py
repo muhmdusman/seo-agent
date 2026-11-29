@@ -95,6 +95,12 @@ class AuthService:
             )
 
 
+        # Keep the display profile fresh; Google is the source of truth.
+        if google_data.full_name:
+            user.full_name = google_data.full_name
+        if google_data.avatar_url:
+            user.avatar_url = google_data.avatar_url
+
         # 4. Create application session
         session = await self.session_service.create_session(
             user_id=user.id,
@@ -145,10 +151,6 @@ class AuthService:
     ):
 
         try:
-            print(
-    "GOOGLE DATA:",
-    google_data.model_dump()
-)
             user = await self.user_service.create(
                 email=google_data.email,
                 username=google_data.username,

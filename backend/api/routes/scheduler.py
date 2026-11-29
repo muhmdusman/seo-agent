@@ -2,10 +2,11 @@
 API routes for the daily scheduler service.
 """
 
+import hmac
 import logging
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings
@@ -19,7 +20,14 @@ router = APIRouter(prefix="/scheduler", tags=["scheduler"])
 from models.job import Job
 
 
-@router.post("/trigger", status_code=status.HTTP_202_ACCEPTED)
+def require_scheduler_token(x_scheduler_token: Annotated[str | None, Header()] = None) -> None:
+    """Protects the trigger when SCHEDULER_TRIGGER_TOKEN is configured."""
+    expected = settings.SCHEDULER_TRIGGER_TOKEN
+    if expected and not hmac.compare_digest(x_scheduler_token or "", expected):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid scheduler token")
+
+
+@router.post("/trigger", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(require_scheduler_token)])
 async def trigger_daily_reports(
     db: Annotated[AsyncSession, Depends(get_db)],
 ):

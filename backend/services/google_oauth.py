@@ -25,6 +25,7 @@ class GoogleOAuthService:
     SCOPES = [
         "openid",
         "email",
+        "profile",
         "https://www.googleapis.com/auth/webmasters",
     ]
 
@@ -169,6 +170,10 @@ class GoogleOAuthService:
             "email_verified",
             False,
         ),
+
+        full_name=(payload.get("name") or "")[:200] or None,
+
+        avatar_url=(payload.get("picture") or "")[:1000] or None,
     )
 
 

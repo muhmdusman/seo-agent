@@ -80,15 +80,25 @@ const PAGE_SPEED_STRATEGIES = ['mobile', 'desktop'];
 
 export interface WorkspaceHeaderSummary {
   items: string[];
+  hasReport: boolean;
+}
+
+export interface SEOReviewDefaults {
+  website_number_of_pages?: string;
+  website_type?: string;
+  user_goal?: string;
 }
 
 interface SEOWorkspaceViewProps {
   siteUrl: string;
   onSummaryChange?: (summary: WorkspaceHeaderSummary | null) => void;
+  /** Used for the first review when nothing is saved yet (e.g. onboarding answers). */
+  defaults?: SEOReviewDefaults;
 }
 
 function workspaceHeaderSummary(workspace: SEOWorkspace): WorkspaceHeaderSummary {
   return {
+    hasReport: !!workspace.latest_report,
     items: [
       `${workspace.covered_stages.length} areas with findings`,
       `${workspace.pending_count} open tasks`,
@@ -220,7 +230,7 @@ function AuditSnapshotPanel({
   );
 }
 
-export function SEOWorkspaceView({ siteUrl, onSummaryChange }: SEOWorkspaceViewProps) {
+export function SEOWorkspaceView({ siteUrl, onSummaryChange, defaults }: SEOWorkspaceViewProps) {
   const [workspace, setWorkspace] = useState<SEOWorkspace | null>(null);
   const [history, setHistory] = useState<ReportHistory>({ reports: [], next_offset: null });
   const [selectedReport, setSelectedReport] = useState<SEOReport | null>(null);
@@ -243,6 +253,9 @@ export function SEOWorkspaceView({ siteUrl, onSummaryChange }: SEOWorkspaceViewP
   const controller = useRef<AbortController | null>(null);
   const reportAreaRef = useRef<HTMLDivElement | null>(null);
   const mounted = useRef(false);
+  // A ref keeps loadWorkspace stable when the parent re-renders with a new object.
+  const defaultsRef = useRef(defaults);
+  useEffect(() => { defaultsRef.current = defaults; }, [defaults]);
   const siteQuery = `site_url=${encodeURIComponent(siteUrl)}`;
 
   const loadWorkspace = useCallback(async (signal?: AbortSignal, restorePreferences = false) => {
@@ -256,9 +269,10 @@ export function SEOWorkspaceView({ siteUrl, onSummaryChange }: SEOWorkspaceViewP
     setSelectedReport(saved.latest_report);
     if (restorePreferences) {
       const preferences = saved.latest_report?.preferences;
-      setSize(preferences?.website_number_of_pages ?? '');
-      setType(preferences?.website_type ?? '');
-      setGoal(preferences?.user_goal ?? '');
+      const fallback = defaultsRef.current;
+      setSize(preferences?.website_number_of_pages ?? fallback?.website_number_of_pages ?? '');
+      setType(preferences?.website_type ?? fallback?.website_type ?? '');
+      setGoal(preferences?.user_goal ?? fallback?.user_goal ?? '');
       setMode(preferences?.mode ?? 'auto');
       setFocus(preferences?.focus ?? '');
       setCompetitors(preferences?.competitor_urls?.join('\n') ?? '');

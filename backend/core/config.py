@@ -67,6 +67,8 @@ class Settings(BaseSettings):
     # Scheduler Configuration
     SCHEDULER_ENABLED: bool = True
     DAILY_REPORT_TIME: str = "08:00"
+    # When set, POST /scheduler/trigger requires a matching X-Scheduler-Token header.
+    SCHEDULER_TRIGGER_TOKEN: str = Field(default="")
     ADMIN_EMAIL: str = Field(...)
 
     # Fastn workflow execution. The API key is optional at startup so local
@@ -81,6 +83,25 @@ class Settings(BaseSettings):
     FASTN_TENANT_HEADER: str = Field(default="x-end-org-id")
     FASTN_INSTALLATION_HEADER: str = Field(default="x-installation-id")
     FASTN_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0)
+
+    # ------------------------------------------------------------------
+    # Market research (Reddit + web voice-of-customer)
+    # ------------------------------------------------------------------
+    # Optional Reddit "script"/"web" app credentials. With them the agent uses
+    # Reddit's official OAuth API (search + top comments). Without them it
+    # falls back to public site:reddit.com metasearch, which needs no key.
+    REDDIT_CLIENT_ID: str = Field(default="")
+    REDDIT_CLIENT_SECRET: str = Field(default="")
+    REDDIT_USER_AGENT: str = Field(default="seoup-agent/1.0 (market research)")
+    # Leave empty to reuse LLM_MODEL_ID.
+    MARKET_RESEARCH_MODEL_ID: str = Field(default="")
+    # Runs per user per calendar month. 0 disables the quota.
+    MARKET_RESEARCH_MONTHLY_LIMIT: int = Field(default=30, ge=0)
+    MARKET_RESEARCH_MAX_RESULTS: int = Field(default=40, ge=5, le=120)
+    # "inline" runs in the API process (FastAPI background task).
+    # "celery" hands the run to the Celery worker; use it on hosts that freeze
+    # the process after the response is sent.
+    MARKET_RESEARCH_EXECUTOR: str = Field(default="inline", pattern="^(inline|celery)$")
 
     #redis config
     # REDIS_HOST:str = Field(...)|"localhost"
@@ -112,6 +133,19 @@ class Settings(BaseSettings):
             return self.MISTRAL_API_KEY
 
         return self.GROQ_API_KEY
+
+    @property
+    def MARKET_RESEARCH_MODEL(self) -> str:
+        return self.MARKET_RESEARCH_MODEL_ID.strip() or self.LLM_MODEL_ID
+
+    @property
+    def MARKET_RESEARCH_API_KEY(self) -> str:
+        provider = self.MARKET_RESEARCH_MODEL.split("/", 1)[0].strip().lower()
+        return self.MISTRAL_API_KEY if provider == "mistral" else self.GROQ_API_KEY
+
+    @property
+    def REDDIT_API_ENABLED(self) -> bool:
+        return bool(self.REDDIT_CLIENT_ID.strip() and self.REDDIT_CLIENT_SECRET.strip())
 
 
 @lru_cache
